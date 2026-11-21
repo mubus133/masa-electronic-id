@@ -1,5 +1,5 @@
 import { database } from "@/lib/db";
-import { hashPassword, newTemporaryPassword } from "@/lib/crypto";
+import { hashPassword, newTemporaryPassword, verifyPassword } from "@/lib/crypto";
 import { logAudit } from "@/lib/audit";
 import { badRequest, forbidden, notFound } from "@/lib/access";
 import { can, isPresident, type Actor } from "@/lib/permissions";
@@ -70,4 +70,60 @@ export async function resetPassword(userId: string, actor: Actor) {
     });
   });
   return { temporaryPassword };
+}
+
+const PROFILE_TABLE: Partial<Record<Actor["role"], string>> = {
+  student: "students",
+  teacher: "teachers",
+  hostel_staff: "hostel_staff",
+};
+
+// Anyone signed in can correct the name on their own account. The role record
+// (student ID, teacher, hostel staff) carries the same name, so both change together.
+export async function updateOwnName(fullName: string, actor: Actor) {
+  const name = fullName?.trim().replace(/\s+/g, " ") ?? "";
+  if (name.length < 2) throw badRequest("Enter your full name.");
+  if (name.length > 120) throw badRequest("That name is too long.");
+  if (name === actor.fullName) return { fullName: name };
+
+  await database().transaction(async (tx) => {
+    await tx.query("UPDATE users SET full_name = $2 WHERE id = $1", [actor.id, name]);
+    const table = PROFILE_TABLE[actor.role];
+    if (table) await tx.query(`UPDATE ${table} SET full_name = $2 WHERE user_id = $1`, [actor.id, name]);
+    if (actor.role === "student") await tx.query("UPDATE students SET updated_at = now() WHERE user_id = $1", [actor.id]);
+    await logAudit({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: "account.name_change",
+      affectedRecordType: "user",
+      affectedRecordId: actor.id,
+      reason: "Changed own name",
+      previousValue: { fullName: actor.fullName },
+      newValue: { fullName: name },
+    });
+  });
+  return { fullName: name };
+}
+
+export async function changeOwnPassword(currentPassword: string, newPassword: string, actor: Actor) {
+  if (!currentPassword) throw badRequest("Enter your current password.");
+  if ((newPassword ?? "").length < 8) throw badRequest("Use at least 8 characters for the new password.");
+  if (newPassword === currentPassword) throw badRequest("The new password is the same as the current one.");
+
+  const rows = await database().query<{ password_hash: string | null }>("SELECT password_hash FROM users WHERE id = $1", [actor.id]);
+  const stored = rows[0]?.password_hash;
+  if (!stored || !(await verifyPassword(currentPassword, stored))) throw badRequest("Your current password is incorrect.");
+
+  await database().transaction(async (tx) => {
+    await tx.query("UPDATE users SET password_hash = $2 WHERE id = $1", [actor.id, await hashPassword(newPassword)]);
+    await logAudit({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: "account.password_change",
+      affectedRecordType: "user",
+      affectedRecordId: actor.id,
+      reason: "Changed own password",
+    });
+  });
+  return { changed: true };
 }

@@ -3,7 +3,7 @@
 // Navigation for each signed-in area. Kept client-side because items carry icons and permission checks.
 
 import {
-  BarChart3, Building2, CalendarCheck, CalendarDays, CircleHelp, Globe, GraduationCap, History, IdCard, Inbox, LayoutGrid, QrCode, ScanSearch, ScrollText, Settings, ShieldCheck, Ticket, Users,
+  BarChart3, Building2, CalendarCheck, CalendarDays, CircleHelp, Globe, GraduationCap, History, IdCard, Inbox, LayoutGrid, QrCode, ScanSearch, ScrollText, Settings, ShieldCheck, Ticket, UserRound, Users,
 } from "lucide-react";
 import { AppShell, type NavItem } from "./app-shell";
 import { can, isPresident, type Actor } from "@/lib/permissions";
@@ -15,6 +15,7 @@ const STUDENT_NAV: NavItem[] = [
   { href: "/student/attendance", label: "Attendance", icon: CalendarCheck },
   { href: "/student/authorizations", label: "Hostel passes", icon: Ticket },
   { href: "/student/support", label: "Report a problem", icon: CircleHelp },
+  { href: "/student/account", label: "My account", icon: UserRound },
 ];
 
 export const StudentPortal = ({ children }: { children: React.ReactNode }) => (
@@ -24,6 +25,7 @@ export const StudentPortal = ({ children }: { children: React.ReactNode }) => (
 const TEACHER_NAV: NavItem[] = [
   { href: "/teacher", label: "Today", icon: LayoutGrid, exact: true },
   { href: "/teacher/sessions", label: "My sessions", icon: CalendarDays },
+  { href: "/teacher/account", label: "My account", icon: UserRound },
 ];
 
 export const TeacherPortal = ({ children }: { children: React.ReactNode }) => (
@@ -33,6 +35,7 @@ export const TeacherPortal = ({ children }: { children: React.ReactNode }) => (
 const HOSTEL_NAV: NavItem[] = [
   { href: "/hostel", label: "Verify a student", icon: ScanSearch, exact: true },
   { href: "/hostel/history", label: "Entry log", icon: History },
+  { href: "/hostel/account", label: "My account", icon: UserRound },
 ];
 
 export const HostelPortal = ({ children }: { children: React.ReactNode }) => (
@@ -55,6 +58,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin/website", label: "Website", icon: Globe, show: any("website.edit") },
   { href: "/admin/administrators", label: "Administrators", icon: ShieldCheck, show: isPresident },
   { href: "/admin/settings", label: "Settings", icon: Settings },
+  { href: "/admin/account", label: "My account", icon: UserRound },
 ];
 
 export const AdminPortal = ({ children }: { children: React.ReactNode }) => (

@@ -25,6 +25,7 @@ import {
   verifyDailyAuthorization,
   redeemDailyAuthorization,
 } from "@/lib/services/authorizations";
+import { updateOwnName, changeOwnPassword } from "@/lib/services/users";
 import type { Actor } from "@/lib/permissions";
 import { todayIso } from "@/lib/time";
 
@@ -424,5 +425,22 @@ describe("IMASA Electronic Student ID & Verification Platform Test Suite", () =>
     expect(attendance.session_id).toBe(session.id);
     expect(attendance.check_in_method).toBe("qr");
     await expect(submitQrScan({ code: "AAAA-BBBB" }, studentActor)).rejects.toThrow(/isn't valid/i);
+  });
+  it("18. Anyone can change their own name and password; the role record follows", async () => {
+    await updateOwnName("  Khadijah   Abdullahi Musa ", studentActor);
+    const student = await getStudentById(studentActor.studentId!);
+    expect(student?.full_name).toBe("Khadijah Abdullahi Musa");
+    const user = await database().query<{ full_name: string }>("SELECT full_name FROM users WHERE id = $1", [studentActor.id]);
+    expect(user[0].full_name).toBe("Khadijah Abdullahi Musa");
+
+    await updateOwnName("Ustazah Aisha D.", teacherActor);
+    const teacher = await database().query<{ full_name: string }>("SELECT full_name FROM teachers WHERE user_id = $1", [teacherActor.id]);
+    expect(teacher[0].full_name).toBe("Ustazah Aisha D.");
+    await expect(updateOwnName(" ", teacherActor)).rejects.toThrow(/full name/i);
+
+    await expect(changeOwnPassword("wrong-password", "new-password-1", hostelStaffActor)).rejects.toThrow(/incorrect/i);
+    await expect(changeOwnPassword("Imasa-Demo-2026", "short", hostelStaffActor)).rejects.toThrow(/8 characters/i);
+    await changeOwnPassword("Imasa-Demo-2026", "new-password-1", hostelStaffActor);
+    await expect(changeOwnPassword("Imasa-Demo-2026", "another-pass", hostelStaffActor)).rejects.toThrow(/incorrect/i);
   });
 });
