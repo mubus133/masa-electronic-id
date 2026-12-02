@@ -64,7 +64,7 @@ export async function getCurrentActor(): Promise<Actor | null> {
   const db = database();
   const users = await db.query<any>(
     `SELECT 
-      u.id, u.email, u.role, u.account_status, u.full_name, u.mfa_enabled,
+      u.id, u.email, u.role, u.account_status, u.full_name, u.mfa_enabled, u.must_change_password,
       t.id as teacher_id, t.account_status as teacher_status, t.assigned_class,
       s.id as student_id, s.student_status, s.registration_number,
       hs.id as hostel_staff_id, hs.hostel_id
@@ -107,6 +107,7 @@ export async function getCurrentActor(): Promise<Actor | null> {
     hostelStaffId: user.hostel_staff_id || null,
     hostelId: user.hostel_id || null,
     mfaEnabled: user.mfa_enabled ?? false,
+    mustChangePassword: user.must_change_password ?? false,
   };
 }
 

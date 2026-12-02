@@ -3,6 +3,7 @@ import { database, ensureReady } from "@/lib/db";
 import { verifyPassword } from "@/lib/crypto";
 import { createSessionCookie } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
+import type { Role } from "@/lib/permissions";
 
 const WINDOW_MS = 15 * 60_000;
 const MAX_FAILURES = 8;
@@ -54,8 +55,9 @@ export async function POST(req: NextRequest) {
     }
 
     const db = database();
-    const users = await db.query<any>(
-      `SELECT * FROM users WHERE LOWER(email) = $1 OR LOWER(username) = $1 LIMIT 1`,
+    type UserRow = { id: string; email: string; role: Role; full_name: string; password_hash: string | null; account_status: string; must_change_password: boolean };
+    const users = await db.query<UserRow>(
+      `SELECT id, email, role, full_name, password_hash, account_status, must_change_password FROM users WHERE LOWER(email) = $1 OR LOWER(username) = $1 LIMIT 1`,
       [identifier]
     );
 
@@ -92,6 +94,7 @@ export async function POST(req: NextRequest) {
         email: user.email,
         fullName: user.full_name,
         role: user.role,
+        mustChangePassword: Boolean(user.must_change_password),
       },
     });
   } catch (err: unknown) {

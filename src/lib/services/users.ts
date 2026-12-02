@@ -59,7 +59,7 @@ export async function resetPassword(userId: string, actor: Actor) {
   assertCanManage(actor, user);
   const temporaryPassword = newTemporaryPassword();
   await database().transaction(async (tx) => {
-    await tx.query("UPDATE users SET password_hash = $2 WHERE id = $1", [userId, await hashPassword(temporaryPassword)]);
+    await tx.query("UPDATE users SET password_hash = $2, must_change_password = true WHERE id = $1", [userId, await hashPassword(temporaryPassword)]);
     await logAudit({
       actorUserId: actor.id,
       actorRole: actor.role,
@@ -115,7 +115,7 @@ export async function changeOwnPassword(currentPassword: string, newPassword: st
   if (!stored || !(await verifyPassword(currentPassword, stored))) throw badRequest("Your current password is incorrect.");
 
   await database().transaction(async (tx) => {
-    await tx.query("UPDATE users SET password_hash = $2 WHERE id = $1", [actor.id, await hashPassword(newPassword)]);
+    await tx.query("UPDATE users SET password_hash = $2, must_change_password = false WHERE id = $1", [actor.id, await hashPassword(newPassword)]);
     await logAudit({
       actorUserId: actor.id,
       actorRole: actor.role,

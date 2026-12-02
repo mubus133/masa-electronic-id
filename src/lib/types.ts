@@ -3,7 +3,7 @@ import type { Permission, Role } from "./permissions";
 export type { Permission, Role };
 
 export type AccountStatus = "active" | "disabled" | "pending";
-export type StudentStatus = "active" | "suspended" | "revoked" | "graduated" | "inactive";
+export type StudentStatus = "active" | "suspended" | "revoked" | "graduated" | "inactive" | "pending_approval";
 export type TeacherStatus = "active" | "inactive";
 export type HostelStatus = "active" | "inactive";
 export type SessionStatus = "scheduled" | "open" | "closed" | "completed" | "cancelled";
@@ -209,6 +209,7 @@ export interface SystemSettings {
   mfa_required_privileged: boolean;
   demo_mode: boolean;
   policies_approved: boolean;
+  self_registration_enabled: boolean;
   updated_at: string;
 }
 

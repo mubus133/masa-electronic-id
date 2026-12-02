@@ -93,10 +93,11 @@ export async function registerHostelStaff(
     let userRows;
     try {
       userRows = await tx.query<{ id: string }>(
-        `INSERT INTO users (email, password_hash, role, account_status, full_name)
-         VALUES ($1, $2, 'hostel_staff', 'active', $3)
+        `INSERT INTO users (email, password_hash, role, account_status, full_name, must_change_password)
+         VALUES ($1, $2, 'hostel_staff', 'active', $3, $4)
          RETURNING id`,
-        [input.email.toLowerCase().trim(), passwordHash, input.fullName.trim()]
+        // A generated password is temporary: the user is asked to replace it after signing in.
+        [input.email.toLowerCase().trim(), passwordHash, input.fullName.trim(), !input.password]
       );
     } catch (err) {
       if (isUniqueViolation(err)) {

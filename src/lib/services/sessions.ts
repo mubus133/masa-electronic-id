@@ -38,6 +38,7 @@ export async function getSystemSettings(): Promise<SystemSettings> {
     mfa_required_privileged: false,
     demo_mode: false,
     policies_approved: false,
+    self_registration_enabled: true,
     updated_at: new Date().toISOString(),
   };
 }

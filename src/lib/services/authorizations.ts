@@ -94,6 +94,9 @@ export async function verifyDailyAuthorization(
   if (student.student_status === "revoked") {
     return deny("REVOKED", "ID revoked", "This student's ID has been revoked. Do not admit on a pass; refer to IMASA administration.", summary);
   }
+  if (student.student_status === "pending_approval") {
+    return deny("INVALID", "ID not approved yet", "This student signed up online and administration hasn't approved her ID yet.", summary);
+  }
   if (student.student_status !== "active") {
     return deny("INVALID", `ID ${student.student_status}`, "Only active students can be admitted on a pass.", summary);
   }

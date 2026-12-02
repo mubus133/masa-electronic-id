@@ -15,12 +15,13 @@ import { formatDate, formatWhen } from "@/lib/time";
 import type { Attendance, Hostel, Student } from "@/lib/types";
 
 const PAGE_SIZE = 25;
-type StatusAction = "suspend" | "revoke" | "reinstate";
+type StatusAction = "suspend" | "revoke" | "reinstate" | "decline";
 
 const ACTION_COPY: Record<StatusAction, { title: string; body: string; label: string; danger: boolean }> = {
   suspend: { title: "Suspend this ID?", body: "Her current pass stops working straight away and she can't check in or get new passes until reinstated.", label: "Suspend ID", danger: true },
   revoke: { title: "Revoke this ID permanently?", body: "Her passes stop working straight away. The ID stays revoked until the President reinstates it.", label: "Revoke ID", danger: true },
   reinstate: { title: "Reinstate this ID?", body: "She will be able to check in and receive passes again.", label: "Reinstate ID", danger: false },
+  decline: { title: "Decline this sign-up?", body: "Her ID is marked revoked and can't be used. She can still sign in and see the reason.", label: "Decline sign-up", danger: true },
 };
 
 const toBody = (values: StudentFormValues) => ({
@@ -68,6 +69,20 @@ export default function AdminStudentsPage() {
   const total = list.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
+  const [approving, setApproving] = useState(false);
+  const approve = async (student: Student) => {
+    setApproving(true);
+    try {
+      await api(`/api/students/${student.id}/approve`, { method: "POST" });
+      toast.success(`${student.full_name}'s ID is now active`);
+      void list.reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't approve.");
+    } finally {
+      setApproving(false);
+    }
+  };
+
   const resetPassword = async (student: Student) => {
     try {
       const result = await api<{ temporaryPassword: string }>(`/api/users/${student.user_id}/password`, { method: "POST" });
@@ -93,6 +108,7 @@ export default function AdminStudentsPage() {
           </div>
           <Select value={status} onChange={(event) => { setStatus(event.target.value); setPage(0); }} aria-label="Filter by status">
             <option value="">All statuses</option>
+            <option value="pending_approval">Awaiting approval</option>
             <option value="active">Active</option>
             <option value="suspended">Suspended</option>
             <option value="revoked">Revoked</option>
@@ -142,7 +158,7 @@ export default function AdminStudentsPage() {
         )}
       </Panel>
 
-      <Dialog open={creating} onOpenChange={setCreating} wide title="Register a student" description="She gets a registration number and a temporary password.">
+      <Dialog open={creating} onOpenChange={setCreating} wide title="Register a student" description="She gets a registration number and a temporary password, and is asked to choose her own password when she first signs in.">
         <StudentForm
           initial={emptyStudent()}
           hostels={hostelList}
@@ -191,7 +207,10 @@ export default function AdminStudentsPage() {
               <div className="min-w-0 flex-1 text-center sm:text-left">
                 <p className="font-mono text-ink-2">{selected.registration_number}</p>
                 <div className="mt-2"><StatusBadge status={selected.student_status} /></div>
-                {selected.status_reason && selected.student_status !== "active" && (
+                {selected.student_status === "pending_approval" && (
+                  <p className="mt-2 text-sm text-ink-2">Signed up online. Check her name, photo and hostel (edit if needed), then approve.</p>
+                )}
+                {selected.status_reason && selected.student_status !== "active" && selected.student_status !== "pending_approval" && (
                   <p className="mt-2 text-sm text-ink-2">Reason: {selected.status_reason}</p>
                 )}
               </div>
@@ -210,8 +229,10 @@ export default function AdminStudentsPage() {
               {can(actor, "students.edit") && <Button variant="secondary" onClick={() => setEditing(true)}>Edit details</Button>}
               {can(actor, "students.edit") && <Button variant="secondary" onClick={() => resetPassword(selected)}><KeyRound className="size-4" /> Reset password</Button>}
               {selected.student_status === "active" && can(actor, "students.suspend") && <Button variant="secondary" className="text-warn" onClick={() => setStatusAction("suspend")}>Suspend</Button>}
-              {selected.student_status !== "revoked" && can(actor, "students.revoke") && <Button variant="secondary" className="text-bad" onClick={() => setStatusAction("revoke")}>Revoke</Button>}
-              {selected.student_status !== "active" && can(actor, "students.reinstate") && <Button onClick={() => setStatusAction("reinstate")}>Reinstate</Button>}
+              {selected.student_status === "pending_approval" && can(actor, "students.register") && <Button busy={approving} onClick={() => approve(selected)}>Approve ID</Button>}
+              {selected.student_status === "pending_approval" && can(actor, "students.revoke") && <Button variant="secondary" className="text-bad" onClick={() => setStatusAction("decline")}>Decline</Button>}
+              {selected.student_status !== "revoked" && selected.student_status !== "pending_approval" && can(actor, "students.revoke") && <Button variant="secondary" className="text-bad" onClick={() => setStatusAction("revoke")}>Revoke</Button>}
+              {selected.student_status !== "active" && selected.student_status !== "pending_approval" && can(actor, "students.reinstate") && <Button onClick={() => setStatusAction("reinstate")}>Reinstate</Button>}
             </div>
             {can(actor, "attendance.view") && (
               <div>
@@ -247,8 +268,8 @@ export default function AdminStudentsPage() {
           danger={ACTION_COPY[statusAction].danger}
           reasonLabel="Reason"
           onConfirm={async (reason) => {
-            await api(`/api/students/${selected.id}/${statusAction}`, { body: { reason } });
-            toast.success(statusAction === "reinstate" ? "ID reinstated" : statusAction === "suspend" ? "ID suspended" : "ID revoked");
+            await api(`/api/students/${selected.id}/${statusAction === "decline" ? "revoke" : statusAction}`, { body: { reason } });
+            toast.success(statusAction === "reinstate" ? "ID reinstated" : statusAction === "suspend" ? "ID suspended" : statusAction === "decline" ? "Sign-up declined" : "ID revoked");
             void list.reload();
           }}
         />

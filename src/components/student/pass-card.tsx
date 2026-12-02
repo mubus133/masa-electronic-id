@@ -15,6 +15,15 @@ type PassCardProps = { pass: DailyAuthorization | null; timezone: string; studen
 
 // The student's latest pass, or why there isn't one. Hostel staff always check live.
 export const PassCard = ({ pass, timezone, studentStatus }: PassCardProps) => {
+  if (studentStatus === "pending_approval") {
+    return (
+      <div className="rounded-panel border border-line bg-panel p-5">
+        <p className="flex items-center gap-2 font-semibold text-ink"><Ticket className="size-5 text-ink-3" /> No passes yet</p>
+        <p className="mt-1.5 text-[15px] text-ink-2">Once administration approves your ID, you can check in to sessions and earn hostel passes.</p>
+      </div>
+    );
+  }
+
   if (studentStatus && studentStatus !== "active") {
     return (
       <div className="rounded-panel border border-bad/20 bg-bad-soft p-5">

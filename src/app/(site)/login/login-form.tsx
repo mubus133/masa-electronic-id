@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Button, Field, Input, Notice, Panel, PanelBody } from "@/components/ui";
+import { useAuthOptions } from "@/components/auth/use-auth-options";
 import { homeForRole, type Role } from "@/lib/permissions";
 
 const DEMO_PASSWORD = "Imasa-Demo-2026";
@@ -21,6 +22,7 @@ const safeNext = (value: string | null) => (value && value.startsWith("/") && !v
 
 export const LoginForm = () => {
   const params = useSearchParams();
+  const { options } = useAuthOptions();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -40,6 +42,10 @@ export const LoginForm = () => {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Sign-in failed. Try again.");
       const home = homeForRole(data.user.role as Role);
+      if (data.user.mustChangePassword) {
+        window.location.href = `${home}/account`;
+        return;
+      }
       const next = safeNext(params.get("next"));
       window.location.href = next && next.startsWith(home) ? next : home;
     } catch (err) {
@@ -97,8 +103,14 @@ export const LoginForm = () => {
 
       <p className="mt-5 text-[15px] text-ink-2">
         Forgotten your password?{" "}
-        <Link href="/forgot-password" className="font-medium text-brand underline underline-offset-2">Get it reset</Link>
+        <Link href="/forgot-password" className="font-medium text-brand underline underline-offset-2">Reset it</Link>
       </p>
+      {options?.selfRegistration && (
+        <p className="mt-2 text-[15px] text-ink-2">
+          New student?{" "}
+          <Link href="/register" className="font-medium text-brand underline underline-offset-2">Create your account</Link>
+        </p>
+      )}
 
       {process.env.NODE_ENV !== "production" && (
         <div className="mt-10 border-t border-line pt-6">

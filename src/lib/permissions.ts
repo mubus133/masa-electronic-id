@@ -39,6 +39,7 @@ export type Actor = {
   hostelStaffId: string | null;
   hostelId: string | null;
   mfaEnabled: boolean;
+  mustChangePassword?: boolean;
 };
 
 export function isPresident(actor: Actor) {

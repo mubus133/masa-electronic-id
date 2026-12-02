@@ -33,7 +33,11 @@ export default function StudentScanPage() {
     return (
       <>
         <PageHeader title="Check in" />
-        <Notice tone="bad" title={`Your ID is ${actor.studentStatus}`}>You can&apos;t check in while your ID is {actor.studentStatus}. Contact the IMASA administration.</Notice>
+        {actor.studentStatus === "pending_approval" ? (
+          <Notice title="Your ID is waiting for approval">You can check in once IMASA administration approves your ID.</Notice>
+        ) : (
+          <Notice tone="bad" title={`Your ID is ${actor.studentStatus}`}>You can&apos;t check in while your ID is {actor.studentStatus}. Contact the IMASA administration.</Notice>
+        )}
       </>
     );
   }

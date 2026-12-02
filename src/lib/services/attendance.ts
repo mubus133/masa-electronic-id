@@ -107,6 +107,9 @@ export async function submitQrScan(input: SubmitScanInput, actor: Actor): Promis
   const student = await getStudentById(actor.studentId);
   if (!student) throw notFound("Student profile not found.");
   if (student.student_status !== "active") {
+    if (student.student_status === "pending_approval") {
+      throw forbidden("Your ID is waiting for approval, so you can't check in yet. Ask IMASA administration to approve it.");
+    }
     throw forbidden(`Your ID is ${student.student_status}, so you can't check in. Contact IMASA administration.`);
   }
 

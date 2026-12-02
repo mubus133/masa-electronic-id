@@ -29,6 +29,12 @@ export default function AdminOverview() {
         </Notice>
       )}
       {stats.error && <Notice tone="bad" className="mb-6">{stats.error}</Notice>}
+      {(s?.awaitingApproval ?? 0) > 0 && (
+        <Notice tone="warn" className="mb-6" title={`${s!.awaitingApproval} student sign-up${s!.awaitingApproval === 1 ? "" : "s"} waiting for approval`}
+          action={<Link href="/admin/students?status=pending_approval" className="text-sm font-medium underline">Review</Link>}>
+          Check each student&apos;s name, photo and hostel, then approve her ID.
+        </Notice>
+      )}
 
       <h2 className="mb-3 text-sm font-medium text-ink-3">Today</h2>
       <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -72,6 +78,7 @@ export default function AdminOverview() {
             <PanelHeader title="Students" />
             <ul className="divide-y divide-line text-[15px]">
               {[
+                { label: "Signed up, awaiting approval", value: s?.awaitingApproval, href: "/admin/students?status=pending_approval" },
                 { label: "Active", value: s?.activeStudents, href: "/admin/students?status=active" },
                 { label: "Suspended", value: s?.suspendedStudents, href: "/admin/students?status=suspended" },
                 { label: "Revoked", value: s?.revokedStudents, href: "/admin/students?status=revoked" },

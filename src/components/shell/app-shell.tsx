@@ -7,9 +7,9 @@ import * as RadixDialog from "@radix-ui/react-dialog";
 import { LogOut, Menu, X } from "lucide-react";
 import { Brand } from "./brand";
 import { SessionProvider, useSession } from "./session";
-import { Skeleton } from "@/components/ui";
+import { Notice, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { can, type Actor } from "@/lib/permissions";
+import { can, homeForRole, type Actor } from "@/lib/permissions";
 
 export type NavItem = { href: string; label: string; icon: ComponentType<{ className?: string }>; show?: (actor: Actor) => boolean; exact?: boolean };
 
@@ -72,6 +72,28 @@ const Account = () => {
   );
 };
 
+// Account notices shown on every page until they're dealt with.
+const AccountNotices = () => {
+  const { actor } = useSession();
+  const pathname = usePathname();
+  const accountPath = `${homeForRole(actor.role)}/account`;
+  return (
+    <>
+      {actor.mustChangePassword && pathname !== accountPath && (
+        <Notice tone="warn" className="mb-6" title="You're using a temporary password"
+          action={<Link href={accountPath} className="text-sm font-medium underline">Change it</Link>}>
+          Choose your own password now so only you can sign in.
+        </Notice>
+      )}
+      {actor.role === "student" && actor.studentStatus === "pending_approval" && (
+        <Notice tone="info" className="mb-6" title="Your ID is waiting for approval">
+          IMASA administration will check your details. Until then you can&apos;t check in to sessions or get hostel passes.
+        </Notice>
+      )}
+    </>
+  );
+};
+
 const Frame = ({ items, area, children }: { items: NavItem[]; area: string; children: ReactNode }) => {
   const { actor } = useSession();
   const pathname = usePathname();
@@ -111,7 +133,7 @@ const Frame = ({ items, area, children }: { items: NavItem[]; area: string; chil
       </header>
 
       <main className="min-w-0">
-        <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">{children}</div>
+        <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10"><AccountNotices />{children}</div>
       </main>
     </div>
   );

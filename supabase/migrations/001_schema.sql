@@ -284,6 +284,21 @@ INSERT INTO system_settings (
   false, false, false
 ) ON CONFLICT (id) DO NOTHING;
 
+-- Self-registered students wait for administration approval before their ID is active.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'students_status_with_approval_check') THEN
+    ALTER TABLE students DROP CONSTRAINT IF EXISTS students_student_status_check;
+    ALTER TABLE students ADD CONSTRAINT students_status_with_approval_check
+      CHECK (student_status IN ('active', 'suspended', 'revoked', 'graduated', 'inactive', 'pending_approval'));
+  END IF;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password boolean NOT NULL DEFAULT false;
+ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS self_registration_enabled boolean NOT NULL DEFAULT true;
+CREATE INDEX IF NOT EXISTS password_reset_tokens_user_idx ON password_reset_tokens (user_id);
+
 -- Row level security for Supabase is in 002_rls.sql.
 -- It is not applied to the local PGlite demo database because it depends on
 -- Supabase's auth.jwt() helper. The Next.js server enforces authorization

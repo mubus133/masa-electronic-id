@@ -11,6 +11,7 @@ export interface AdminStats {
   activeStudents: number;
   suspendedStudents: number;
   revokedStudents: number;
+  awaitingApproval: number;
   totalTeachers: number;
   totalHostels: number;
   activeHostelStaff: number;
@@ -43,7 +44,8 @@ export async function getAdminStats(): Promise<AdminStats> {
         count(*)::int as total,
         count(*) FILTER (WHERE student_status = 'active')::int as active,
         count(*) FILTER (WHERE student_status = 'suspended')::int as suspended,
-        count(*) FILTER (WHERE student_status = 'revoked')::int as revoked
+        count(*) FILTER (WHERE student_status = 'revoked')::int as revoked,
+        count(*) FILTER (WHERE student_status = 'pending_approval')::int as awaiting
       FROM students
     `),
     db.query<any>("SELECT count(*)::int as total FROM teachers WHERE account_status = 'active'"),
@@ -61,6 +63,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     activeStudents: studentCounts[0]?.active || 0,
     suspendedStudents: studentCounts[0]?.suspended || 0,
     revokedStudents: studentCounts[0]?.revoked || 0,
+    awaitingApproval: studentCounts[0]?.awaiting || 0,
     totalTeachers: teacherCounts[0]?.total || 0,
     totalHostels: hostelCounts[0]?.total || 0,
     activeHostelStaff: staffCounts[0]?.total || 0,
@@ -111,10 +114,11 @@ export async function createAdministrator(
     let userRows;
     try {
       userRows = await tx.query<{ id: string }>(
-        `INSERT INTO users (email, password_hash, role, account_status, full_name)
-         VALUES ($1, $2, 'administrator', 'active', $3)
+        `INSERT INTO users (email, password_hash, role, account_status, full_name, must_change_password)
+         VALUES ($1, $2, 'administrator', 'active', $3, $4)
          RETURNING id`,
-        [input.email.toLowerCase().trim(), passwordHash, input.fullName.trim()]
+        // A generated password is temporary: the user is asked to replace it after signing in.
+        [input.email.toLowerCase().trim(), passwordHash, input.fullName.trim(), !input.password]
       );
     } catch (err) {
       if (isUniqueViolation(err)) {
@@ -267,6 +271,7 @@ export async function updateSystemSettings(
     "emergency_exceptions_enabled",
     "mfa_required_privileged",
     "policies_approved",
+    "self_registration_enabled",
   ];
 
   const numbers: Partial<Record<keyof SystemSettings, [number, number]>> = {

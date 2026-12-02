@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, vi } from "vitest";
 import { ensureReady, database } from "@/lib/db";
 import {
   registerStudent,
@@ -25,7 +25,10 @@ import {
   verifyDailyAuthorization,
   redeemDailyAuthorization,
 } from "@/lib/services/authorizations";
-import { updateOwnName, changeOwnPassword } from "@/lib/services/users";
+import { updateOwnName, changeOwnPassword, resetPassword } from "@/lib/services/users";
+import { selfRegisterStudent, approveStudent } from "@/lib/services/registration";
+import { requestPasswordReset, resetPasswordWithToken } from "@/lib/services/password-reset";
+import { verifyPassword } from "@/lib/crypto";
 import type { Actor } from "@/lib/permissions";
 import { todayIso } from "@/lib/time";
 
@@ -442,5 +445,54 @@ describe("IMASA Electronic Student ID & Verification Platform Test Suite", () =>
     await expect(changeOwnPassword("Imasa-Demo-2026", "short", hostelStaffActor)).rejects.toThrow(/8 characters/i);
     await changeOwnPassword("Imasa-Demo-2026", "new-password-1", hostelStaffActor);
     await expect(changeOwnPassword("Imasa-Demo-2026", "another-pass", hostelStaffActor)).rejects.toThrow(/incorrect/i);
+  });
+  it("19. A student can sign herself up; the ID only works after approval", async () => {
+    const result = await selfRegisterStudent(
+      { fullName: "Zainab  Yusuf", email: "Zainab.Signup@example.com", password: "my-own-pass" },
+      "test-client",
+    );
+    expect(result.student.student_status).toBe("pending_approval");
+    expect(result.student.full_name).toBe("Zainab Yusuf");
+    await expect(
+      selfRegisterStudent({ fullName: "Zainab Yusuf", email: "zainab.signup@example.com", password: "my-own-pass" }, "test-client"),
+    ).rejects.toThrow(/already exists/i);
+
+    const pendingActor: Actor = { ...studentActor, id: result.userId, email: result.email, studentId: result.student.id, studentStatus: "pending_approval", registrationNumber: result.student.registration_number };
+    await expect(submitQrScan({ code: "AAAA-BBBB" }, pendingActor)).rejects.toThrow(/awaiting|pending|can't check in/i);
+    await expect(approveStudent(result.student.id, teacherActor)).rejects.toThrow();
+
+    const approved = await approveStudent(result.student.id, presidentActor);
+    expect(approved.student_status).toBe("active");
+    await expect(approveStudent(result.student.id, presidentActor)).rejects.toThrow(/isn't waiting/i);
+  });
+
+  it("20. A temporary password must be changed, and an emailed reset link works once", async () => {
+    const studentUser = await database().query<{ user_id: string }>("SELECT user_id FROM students WHERE id = $1", [studentActor.studentId]);
+    await resetPassword(studentUser[0].user_id, presidentActor);
+    const flagged = await database().query<{ must_change_password: boolean }>("SELECT must_change_password FROM users WHERE id = $1", [studentUser[0].user_id]);
+    expect(flagged[0].must_change_password).toBe(true);
+
+    process.env.RESEND_API_KEY = "test-key";
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
+      sent.push(JSON.parse(init.body).text);
+      return new Response("{}", { status: 200 });
+    });
+    try {
+      await requestPasswordReset("nobody@example.com", "https://imasa.test", "test-client");
+      expect(sent).toHaveLength(0);
+      await requestPasswordReset("KHADIJAH@imasa.demo", "https://imasa.test", "test-client");
+      expect(sent).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+      delete process.env.RESEND_API_KEY;
+    }
+    const token = decodeURIComponent(sent[0].match(/reset-password\?token=(\S+)/)![1]);
+    await resetPasswordWithToken(token, "brand-new-pass");
+    await expect(resetPasswordWithToken(token, "another-pass")).rejects.toThrow(/expired or was already used/i);
+
+    const after = await database().query<{ password_hash: string; must_change_password: boolean }>("SELECT password_hash, must_change_password FROM users WHERE id = $1", [studentUser[0].user_id]);
+    expect(await verifyPassword("brand-new-pass", after[0].password_hash)).toBe(true);
+    expect(after[0].must_change_password).toBe(false);
   });
 });

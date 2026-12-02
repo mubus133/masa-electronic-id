@@ -5,7 +5,7 @@ import { requireActor } from "@/lib/auth";
 import { listStudents, registerStudent } from "@/lib/services/students";
 import type { StudentStatus } from "@/lib/types";
 
-const STATUSES = new Set(["active", "suspended", "revoked", "graduated", "inactive"]);
+const STATUSES = new Set(["active", "suspended", "revoked", "graduated", "inactive", "pending_approval"]);
 
 export async function GET(req: NextRequest) {
   return handleApiRoute(async () => {

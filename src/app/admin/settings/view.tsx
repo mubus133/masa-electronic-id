@@ -72,6 +72,13 @@ export default function SettingsPage() {
           </Panel>
 
           <Panel>
+            <PanelHeader title="Student accounts" />
+            <PanelBody className="divide-y divide-line py-1">
+              <Toggle label="Students can sign up themselves" description="New sign-ups wait for an administrator to approve the ID before it can be used for check-in or hostel entry." checked={draft.self_registration_enabled} onChange={(value) => set("self_registration_enabled", value)} disabled={!editable} />
+            </PanelBody>
+          </Panel>
+
+          <Panel>
             <PanelHeader title="Who gets a pass" />
             <PanelBody className="divide-y divide-line py-1">
               <Toggle label="Teachers can mark students late" checked={draft.late_attendance_allowed} onChange={(value) => set("late_attendance_allowed", value)} disabled={!editable} />

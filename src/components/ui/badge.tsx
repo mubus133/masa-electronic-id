@@ -16,6 +16,7 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   suspended: { label: "Suspended", tone: "warn" },
   revoked: { label: "Revoked", tone: "bad" },
   graduated: { label: "Graduated", tone: "neutral" },
+  pending_approval: { label: "Awaiting approval", tone: "warn" },
   inactive: { label: "Inactive", tone: "neutral" },
   disabled: { label: "Disabled", tone: "neutral" },
 

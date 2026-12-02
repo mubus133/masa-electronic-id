@@ -36,6 +36,7 @@ export const SiteHeader = () => {
               {link.label}
             </Link>
           ))}
+          {pathname !== "/register" && <ButtonLink href="/register" size="sm" variant="secondary" className="ml-2">Create account</ButtonLink>}
           {pathname !== "/login" && <ButtonLink href="/login" size="sm" className="ml-2">Sign in</ButtonLink>}
         </nav>
         <button
@@ -56,6 +57,7 @@ export const SiteHeader = () => {
             </Link>
           ))}
           <ButtonLink href="/login" onClick={() => setOpen(false)} className="mt-3 w-full">Sign in</ButtonLink>
+          <ButtonLink href="/register" variant="secondary" onClick={() => setOpen(false)} className="mt-2 w-full">Create student account</ButtonLink>
         </nav>
       )}
     </header>

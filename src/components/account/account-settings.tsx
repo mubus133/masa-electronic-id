@@ -57,7 +57,8 @@ const NameForm = () => {
 };
 
 const PasswordForm = () => {
-  const { actor } = useSession();
+  const { actor, refresh } = useSession();
+  const temporary = Boolean(actor.mustChangePassword);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -75,6 +76,7 @@ const PasswordForm = () => {
       setNext("");
       setConfirm("");
       toast.success("Password changed");
+      if (temporary) await refresh();
     } catch (err) {
       toast.error(message(err));
     } finally {
@@ -84,11 +86,14 @@ const PasswordForm = () => {
 
   return (
     <Panel>
-      <PanelHeader title="Password" description="If an administrator gave you a temporary password, replace it here." />
+      <PanelHeader
+        title={temporary ? "Choose your own password" : "Password"}
+        description={temporary ? "You signed in with a temporary password from IMASA administration. Replace it now so only you can sign in." : "Change the password you sign in with."}
+      />
       <PanelBody>
         <form onSubmit={save} className="grid gap-4 sm:max-w-md">
           <input type="email" autoComplete="username" value={actor.email} readOnly hidden />
-          <Field label="Current password">
+          <Field label={temporary ? "Temporary password" : "Current password"}>
             {(props) => <Input {...props} type="password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} required />}
           </Field>
           <Field label="New password" hint="At least 8 characters." error={tooShort ? "Use at least 8 characters." : null}>

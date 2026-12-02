@@ -17,7 +17,7 @@ export function proxy(request: NextRequest) {
   const session = peekPayload<{ role: Role; exp: number }>(request.cookies.get("imasa_session")?.value);
   const signedIn = session && session.exp > Date.now() / 1000;
 
-  if (pathname === "/login" && signedIn) {
+  if ((pathname === "/login" || pathname === "/register") && signedIn) {
     return NextResponse.redirect(new URL(homeForRole(session.role), request.url));
   }
   if (!area) return NextResponse.next();
@@ -33,5 +33,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/login", "/student/:path*", "/teacher/:path*", "/hostel/:path*", "/admin/:path*"],
+  matcher: ["/login", "/register", "/student/:path*", "/teacher/:path*", "/hostel/:path*", "/admin/:path*"],
 };
